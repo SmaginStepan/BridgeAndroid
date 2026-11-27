@@ -33,6 +33,7 @@ import androidx.navigation.navArgument
 import com.an0obis.bridge.ui.misc.TutorialScreen
 import com.an0obis.bridge.ui.misc.TopPlayersScreen
 import com.an0obis.bridge.ui.online.OnlineScreen
+import com.an0obis.bridge.model.session.SoloSaves
 import com.an0obis.bridge.ui.solo.SoloScreen
 import com.an0obis.bridge.ui.misc.openStorePage
 
@@ -99,7 +100,9 @@ class MainActivity : AppCompatActivity() {
         NavHost(navController = navController, startDestination = Routes.MENU) {
             composable(Routes.MENU) {
                 MainMenuScreen(
-                    onSolo = {
+                    soloBoard = remember { SoloSaves.resumable()?.board },
+                    onSolo = { newSession ->
+                        if (newSession) SoloSaves.clear()
                         val first = !AppSettings().tutorialSeen
                         navController.navigate(if (first) Routes.TUTORIAL_FIRST else Routes.SOLO)
                     },

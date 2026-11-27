@@ -718,4 +718,14 @@
     <string name="mp_waiting_session">Ждём, пока хозяин начнёт следующую сессию.</string>
     <string name="mp_err_no_room">Этой игры больше нет.</string>
     <string name="solo_waiting_next">Ждём остальных…</string>
+    <!-- solo resume, join by code (0.4.1) -->
+    <string name="menu_solo_resume_sub">продолжить: раздача %1$d / 16</string>
+    <string name="solo_resume_title">Незаконченная сессия</string>
+    <string name="solo_resume_body">Вы остановились на раздаче %1$d из 16. Продолжить с того же места или начать новую сессию? Незаконченная сессия будет потеряна.</string>
+    <string name="solo_resume_continue">Продолжить</string>
+    <string name="mp_join_by_code">Войти по коду</string>
+    <string name="mp_room_code_label">Код комнаты (6 букв или цифр)</string>
+    <string name="mp_password_if_any">Пароль (если есть)</string>
+    <string name="mp_password_show">Показать</string>
+    <string name="mp_password_hide">Скрыть</string>
 </resources>

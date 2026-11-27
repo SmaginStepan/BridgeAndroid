@@ -251,7 +251,7 @@ Recommended first release (single-player seasons): items 1, 2, 3, 6, 7, with 4 a
 ### 15a. Items 2 and 3 built (2026-11-13)
 
 **Solo session with matchpoints** (`model/session/Baseline.kt`, `ui/solo/SoloViewModel.kt`, `SoloScreen.kt`):
-- A session is 16 boards from one random seed; the screen shows "Board n / 16", the running average, and at the end a summary (board, contract, result, score, percent) with "New session". The session is not saved yet: leaving the screen loses it.
+- A session is 16 boards from one random seed; the screen shows "Board n / 16", the running average, and at the end a summary (board, contract, result, score, percent) with "New session". The session is saved after every move (see section 20).
 - Each board is ranked against a field of 20 bot tables playing the same deal, computed in the background while the human plays (about 0.5 s per board on a PC; the result dialog shows "calculating" until it is ready). The matchpoint percentage is `Scoring.matchpointPercent(score, field)`.
 - The bots bid by the same system, so to get different contracts each field bot gets a random boldness: a shift of -2..+2 (triangular, mostly 0) added to its point count (`HandInfo.hcpShift`), and its card play is sampled with 8 worlds. The same seed and board always give the same field. The human always sits South (north-south), as the field scores are north-south scores.
 - Limit: the field is made of the same kind of bot, so it is a rough stand-in for human opponents. When seasons arrive the baseline can become the real results of other players.
@@ -298,3 +298,10 @@ Tested: 64 unit tests (field is repeatable and varied, claims are really sure wh
 - **Server**: `hello` carries `game: "bridge"`; PrefServer keeps rooms of each game apart (missing = `"pref"`, so old Preferans apps are unchanged). Must be deployed before a Bridge release with online play, or Preferans players would see Bridge rooms. Debug builds can use a local relay with `-PbridgeRelayUrl=ws://10.0.2.2:8091/ws`.
 - **Tested**: unit tests (wire round trip, turning, explanations in the turned view, a whole board with a remote guest); two emulators against a local relay (lobby, seat swap, bidding and play, waiting texts, board result mirrored for E-W, host leave, guest reconnect).
 - **Later**: save and resume a hosted game; a bot taking over the seat of a player who left; chat.
+
+## 20. Tester report fixes (built 2026-11-27, PrimeTestLab report 11344 on 0.4.0)
+- **Solo session saved (M-01, S-04)**: `model/session/SoloSave.kt` keeps the seed, both systems, the board, its moves (season move texts) and the finished boards in `solo.json`, written after every call, card, undo, concession, new board and ranking (written aside and renamed). Solo play replays the moves, so Back or a killed app continues the same trick; a board already ranked shows its stored percentage. The menu says "continue: board n / 16" and Solo play then asks Continue or New session. A finished session (16 boards) is not continued.
+- **Join by code (S-02)**: the lobby has "Join by code" (6 letters or digits, typed in any case and shown in capitals, name, optional password), also for rooms that are not in the list.
+- **Password Show/Hide (S-03)** on every password box.
+- **S-01** (name before the first season result) already worked: joining the season board asks for a name.
+- Tested: 4 new unit tests (save round trip, finished and broken saves, move replay); on the emulator Back and a force-stop both continued the same trick, and joining a password room by code on the live relay.

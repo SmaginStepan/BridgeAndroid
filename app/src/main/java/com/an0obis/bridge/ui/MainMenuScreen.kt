@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -42,7 +45,10 @@ private fun MenuItem(title: String, subtitle: String, onClick: () -> Unit) {
 
 @Composable
 fun MainMenuScreen(
-    onSolo: () -> Unit,
+    /** The board of the unfinished solo session, or null if there is none. */
+    soloBoard: Int?,
+    /** Opens Solo play: continuing the saved session, or a new one when [newSession]. */
+    onSolo: (newSession: Boolean) -> Unit,
     onSeason: () -> Unit,
     onTop: () -> Unit,
     onOnline: () -> Unit,
@@ -81,7 +87,26 @@ fun MainMenuScreen(
                 .fillMaxWidth()
                 .padding(top = 0.dp, bottom = 24.dp)
         )
-        MenuItem(stringResource(R.string.menu_solo), stringResource(R.string.menu_solo_sub), onSolo)
+        var askSolo by remember { mutableStateOf(false) }
+        MenuItem(
+            stringResource(R.string.menu_solo),
+            if (soloBoard != null) stringResource(R.string.menu_solo_resume_sub, soloBoard) else stringResource(R.string.menu_solo_sub)
+        ) {
+            if (soloBoard != null) askSolo = true else onSolo(true)
+        }
+        if (askSolo && soloBoard != null) {
+            AlertDialog(
+                onDismissRequest = { askSolo = false },
+                title = { Text(stringResource(R.string.solo_resume_title)) },
+                text = { Text(stringResource(R.string.solo_resume_body, soloBoard)) },
+                confirmButton = {
+                    Button(onClick = { askSolo = false; onSolo(false) }) { Text(stringResource(R.string.solo_resume_continue)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { askSolo = false; onSolo(true) }) { Text(stringResource(R.string.solo_session_new)) }
+                }
+            )
+        }
         MenuItem(stringResource(R.string.menu_season), stringResource(R.string.menu_season_sub), onSeason)
         MenuItem(stringResource(R.string.menu_top), stringResource(R.string.menu_top_sub), onTop)
         MenuItem(stringResource(R.string.mp_menu), stringResource(R.string.mp_menu_sub), onOnline)

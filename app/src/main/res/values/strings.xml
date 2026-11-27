@@ -718,4 +718,14 @@
     <string name="mp_waiting_session">Waiting for the host to start the next session.</string>
     <string name="mp_err_no_room">That game no longer exists.</string>
     <string name="solo_waiting_next">Waiting for the others…</string>
+    <!-- solo resume, join by code (0.4.1) -->
+    <string name="menu_solo_resume_sub">continue: board %1$d / 16</string>
+    <string name="solo_resume_title">Unfinished session</string>
+    <string name="solo_resume_body">You stopped at board %1$d of 16. Continue where you left off, or start a new session? The unfinished one will be lost.</string>
+    <string name="solo_resume_continue">Continue</string>
+    <string name="mp_join_by_code">Join by code</string>
+    <string name="mp_room_code_label">Room code (6 letters or digits)</string>
+    <string name="mp_password_if_any">Password (if any)</string>
+    <string name="mp_password_show">Show</string>
+    <string name="mp_password_hide">Hide</string>
 </resources>

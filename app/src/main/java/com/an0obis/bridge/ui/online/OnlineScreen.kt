@@ -1,5 +1,12 @@
 package com.an0obis.bridge.ui.online
 
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -194,6 +201,7 @@ private fun GuestTable(lobby: LobbyViewModel, room: RoomInfo, onLeave: () -> Uni
 private fun LobbyView(vm: LobbyViewModel) {
     var showCreate by remember { mutableStateOf(false) }
     var joinFor by remember { mutableStateOf<RoomInfo?>(null) }
+    var joinByCode by remember { mutableStateOf(false) }
     val faded = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
 
     Column(modifier = Modifier.fillMaxSize().padding(24.dp)) {
@@ -215,6 +223,10 @@ private fun LobbyView(vm: LobbyViewModel) {
                     onClick = { showCreate = true },
                     modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
                 ) { Text(stringResource(R.string.mp_create)) }
+                OutlinedButton(
+                    onClick = { joinByCode = true },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                ) { Text(stringResource(R.string.mp_join_by_code)) }
 
                 if (vm.rooms.isEmpty()) {
                     Text(stringResource(R.string.mp_no_rooms), color = faded, modifier = Modifier.padding(top = 16.dp))
@@ -283,12 +295,7 @@ private fun LobbyView(vm: LobbyViewModel) {
                     )
                     if (r.hasPassword) {
                         Text(stringResource(R.string.mp_password_title), fontSize = 14.sp)
-                        OutlinedTextField(
-                            value = pwd,
-                            onValueChange = { pwd = it },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.mp_password_label)) }
-                        )
+                        PasswordField(pwd, { pwd = it }, stringResource(R.string.mp_password_label))
                     }
                 }
             },
@@ -300,6 +307,67 @@ private fun LobbyView(vm: LobbyViewModel) {
             dismissButton = { TextButton(onClick = { joinFor = null }) { Text(stringResource(R.string.close)) } }
         )
     }
+
+    if (joinByCode) {
+        // a friend's room by its code, also when it is not in the list (for example a password room)
+        val fallbackName = stringResource(R.string.default_player_name)
+        var playerName by remember { mutableStateOf(vm.myName.ifBlank { fallbackName }) }
+        var code by remember { mutableStateOf("") }
+        var pwd by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { joinByCode = false },
+            title = { Text(stringResource(R.string.mp_join_by_code), fontSize = 17.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = code,
+                        // only filtered while typing (changing the case here would fight the keyboard), shown in capitals
+                        onValueChange = { v -> code = v.filter { it.isLetterOrDigit() && it.code < 128 }.take(6) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.mp_room_code_label)) },
+                        modifier = Modifier.fillMaxWidth(),
+                        visualTransformation = { text -> TransformedText(AnnotatedString(text.text.uppercase()), OffsetMapping.Identity) },
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false)
+                    )
+                    OutlinedTextField(
+                        value = playerName,
+                        onValueChange = { playerName = it.take(24) },
+                        singleLine = true,
+                        label = { Text(stringResource(R.string.mp_your_name)) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    PasswordField(pwd, { pwd = it }, stringResource(R.string.mp_password_if_any))
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = code.length == 6 && playerName.isNotBlank(),
+                    onClick = { vm.join(code.uppercase(), pwd, playerName); joinByCode = false }
+                ) { Text(stringResource(R.string.mp_join)) }
+            },
+            dismissButton = { TextButton(onClick = { joinByCode = false }) { Text(stringResource(R.string.close)) } }
+        )
+    }
+}
+
+/** A password box whose text can be shown to check it, or hidden again. */
+@Composable
+private fun PasswordField(value: String, onChange: (String) -> Unit, label: String) {
+    var visible by remember { mutableStateOf(false) }
+    OutlinedTextField(
+        value = value,
+        onValueChange = { onChange(it.take(32)) },
+        singleLine = true,
+        label = { Text(label) },
+        modifier = Modifier.fillMaxWidth(),
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        trailingIcon = {
+            TextButton(onClick = { visible = !visible }) {
+                Text(stringResource(if (visible) R.string.mp_password_hide else R.string.mp_password_show), fontSize = 13.sp)
+            }
+        }
+    )
 }
 
 /** Picks a bidding system from the presets and the player's own systems. */
@@ -374,12 +442,7 @@ private fun CreateRoomDialog(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it.take(32) },
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.mp_password_optional)) }
-                )
+                PasswordField(password, { password = it }, stringResource(R.string.mp_password_optional))
             }
         },
         confirmButton = {

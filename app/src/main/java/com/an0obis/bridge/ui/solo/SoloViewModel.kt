@@ -24,11 +24,14 @@ import com.an0obis.bridge.model.play.Claims
 import com.an0obis.bridge.monetization.Engagement
 import com.an0obis.bridge.model.sayc.Meaning
 import com.an0obis.bridge.model.sayc.SaycBot
+import com.an0obis.bridge.model.sayc.Seating
 import com.an0obis.bridge.model.sayc.SystemCatalog
 import com.an0obis.bridge.model.session.Baseline
 import com.an0obis.bridge.model.session.SeasonBoard
 import com.an0obis.bridge.model.session.SeasonState
 import com.an0obis.bridge.model.session.Seasons
+import com.an0obis.bridge.model.session.SoloSave
+import com.an0obis.bridge.model.session.SoloSaves
 import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -163,13 +166,18 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
      */
     private val season: SeasonState? = (mode as? PlayMode.Season)?.state
 
-    /** The bidding systems: the player's side and the opponents (from the settings, or the season's). */
-    private var seating = season?.let { Seasons.seating(it) } ?: SystemCatalog.seating()
+    /** Solo play continues the saved session that was left unfinished (see [SoloSaves]). */
+    private val resumed: SoloSave? = if (season == null) SoloSaves.resumable() else null
 
-    private var seed = season?.seed ?: newSeed()
+    /** The bidding systems: the player's side and the opponents (from the settings, or the season's). */
+    private var seating = season?.let { Seasons.seating(it) }
+        ?: resumed?.let { Seating.of(it.ns, it.ew) }
+        ?: SystemCatalog.seating()
+
+    private var seed = season?.seed ?: resumed?.seed ?: newSeed()
 
     /** The board within the 16-board session (1..16). */
-    private var boardNumber = season?.let { it.boardsPlayed % SESSION_SIZE + 1 } ?: 1
+    private var boardNumber = season?.let { it.boardsPlayed % SESSION_SIZE + 1 } ?: resumed?.board ?: 1
 
     /** The deal number of the session's first board (1 in solo play; in a season it runs on). */
     private var sessionStart = season?.let { it.boardsPlayed - it.boardsPlayed % SESSION_SIZE + 1 } ?: 1
@@ -188,6 +196,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         // a season continues the session in progress
         val run = season
         if (run != null && run.boardsPlayed % SESSION_SIZE != 0) addAll(run.session.map { it.toRecord() })
+        resumed?.let { saved -> addAll(saved.records.map { it.toRecord() }) }
     }
     private var percent: Double? = null
     private var ending = Ending.PLAYED
@@ -197,7 +206,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
     private var leaderboardChoice = AppSettings().leaderboardChoice
 
     /** This session's result has already been queued for the leaderboard. */
-    private var posted = false
+    private var posted = resumed?.posted ?: false
 
     /** Every call and card of this board, to be able to take back the last human move. */
     private val actions = mutableListOf<Act>()
@@ -232,6 +241,15 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
             if (Seasons.CONCEDE in moves) ending = Ending.CONCEDED
             seasonOver = Seasons.isOver(run) && moves.isEmpty()
         }
+        val saved = resumed
+        if (saved != null) {
+            // continue the solo board that was left, exactly where it was
+            Seasons.replay(game, saved.moves, human)
+            for (m in saved.moves) actions.add(Act(Seasons.decode(m), Kind.AUTO))
+            if (Seasons.CONCEDE in saved.moves) ending = Ending.CONCEDED
+        } else if (season == null) {
+            saveMoves() // a new session replaces any old save at once
+        }
         if (!seasonOver) run()
     }
 
@@ -241,10 +259,25 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         return BoardRecord((deal - 1) % SESSION_SIZE + 1, contract, declarerTricks, northSouthScore, percent)
     }
 
-    /** Saves the moves of the board in progress (season games only). */
+    private fun BoardRecord.toSaved() = SeasonBoard(
+        board, contract?.level ?: 0, contract?.denom ?: 0, contract?.multiplier?.ordinal ?: 0, contract?.declarer ?: 0,
+        declarerTricks, northSouthScore, percent
+    )
+
+    /**
+     * Saves the board in progress: a season game in the season file, solo play as the whole
+     * session (see [SoloSaves]), so leaving the table never loses a hand.
+     */
     private fun saveMoves() {
-        val run = season ?: return
-        Seasons.saveMoves(run, dealIndex(), actions.map { Seasons.encode(it.item) })
+        val moves = actions.map { Seasons.encode(it.item) }
+        val run = season
+        if (run != null) {
+            Seasons.saveMoves(run, dealIndex(), moves)
+            return
+        }
+        SoloSaves.save(
+            SoloSave(seed, seating.ns.config, seating.ew.config, boardNumber, moves, records.map { it.toSaved() }, posted)
+        )
     }
 
     private fun newSeed() = java.util.UUID.randomUUID().toString().replace("-", "")
@@ -323,10 +356,8 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         closeAdvice()
         game.giveRest(1 - (human and 1))
         ending = Ending.CONCEDED
-        if (season != null) {
-            actions.add(Act(Seasons.CONCEDE, Kind.HUMAN))
-            saveMoves()
-        }
+        actions.add(Act(Seasons.CONCEDE, Kind.HUMAN))
+        saveMoves()
         run()
     }
 
@@ -355,6 +386,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
                 }
                 actions.add(a)
             }
+            saveMoves() // the save must forget the move that was taken back
             run()
         }
     }
@@ -429,6 +461,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         if (posted || records.size < SESSION_SIZE || leaderboardChoice != AppSettings.POST) return
         val average = records.sumOf { it.percent } / records.size
         posted = true
+        saveMoves()
         GlobalScores.enqueue(AppSettings().playerName, average)
         viewModelScope.launch(Dispatchers.IO) { GlobalScores.flushPending() }
     }
@@ -443,6 +476,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         actions.clear()
         lingering = null
         collectTo = null
+        saveMoves()
         run()
     }
 
@@ -536,7 +570,14 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
         val tables = fieldTables
         viewModelScope.launch {
             val pct = Scoring.matchpointPercent(result.northSouthScore, tables.await())
-            if (s != seed || deal != dealIndex(n) || records.any { it.board == n }) return@launch
+            if (s != seed || deal != dealIndex(n)) return@launch
+            val known = records.firstOrNull { it.board == n }
+            if (known != null) {
+                // a continued board that was already ranked before the player left
+                if (n == boardNumber) percent = known.percent
+                publish()
+                return@launch
+            }
             records.add(BoardRecord(n, result.contract, result.declarerTricks, result.northSouthScore, pct))
             season?.let { run ->
                 val c = result.contract
@@ -551,6 +592,7 @@ class SoloViewModel(mode: PlayMode = PlayMode.Solo) : ViewModel(), TableControll
             }
             Engagement.dealFinished() // counts towards the ad-free first boards and the rate reminder
             if (n == boardNumber) percent = pct
+            if (season == null) saveMoves()
             postSessionIfDue()
             publish()
         }

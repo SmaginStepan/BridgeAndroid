@@ -718,4 +718,14 @@
     <string name="mp_waiting_session">Esperando a que el anfitrión empiece la siguiente sesión.</string>
     <string name="mp_err_no_room">Esa partida ya no existe.</string>
     <string name="solo_waiting_next">Esperando a los demás…</string>
+    <!-- solo resume, join by code (0.4.1) -->
+    <string name="menu_solo_resume_sub">continuar: mano %1$d / 16</string>
+    <string name="solo_resume_title">Sesión sin terminar</string>
+    <string name="solo_resume_body">Te quedaste en la mano %1$d de 16. ¿Continuar donde lo dejaste o empezar una sesión nueva? La sesión sin terminar se perderá.</string>
+    <string name="solo_resume_continue">Continuar</string>
+    <string name="mp_join_by_code">Unirse con código</string>
+    <string name="mp_room_code_label">Código de sala (6 letras o cifras)</string>
+    <string name="mp_password_if_any">Contraseña (si hay)</string>
+    <string name="mp_password_show">Mostrar</string>
+    <string name="mp_password_hide">Ocultar</string>
 </resources>
