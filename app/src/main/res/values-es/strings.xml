@@ -728,4 +728,16 @@
     <string name="mp_password_if_any">Contraseña (si hay)</string>
     <string name="mp_password_show">Mostrar</string>
     <string name="mp_password_hide">Ocultar</string>
+    <!-- tester report fixes (0.4.2) -->
+    <string name="mp_err_no_code">No se encontró ninguna partida con este código. Compruébalo e inténtalo de nuevo.</string>
+    <string name="mp_code_count">%1$d de 6 caracteres</string>
+    <string name="ads_restore_checking">Comprobando tus compras…</string>
+    <string name="ads_restore_done">Tu compra se ha restaurado. Los anuncios están desactivados.</string>
+    <string name="ads_restore_none">No se encontró ninguna compra para esta cuenta de Google.</string>
+    <string name="ads_restore_failed">No se pudo conectar con Google Play. Inténtalo más tarde.</string>
+    <plurals name="solo_declarer_tricks">
+        <item quantity="one">El declarante hizo %1$d baza</item>
+        <item quantity="many">El declarante hizo %1$d bazas</item>
+        <item quantity="other">El declarante hizo %1$d bazas</item>
+    </plurals>
 </resources>

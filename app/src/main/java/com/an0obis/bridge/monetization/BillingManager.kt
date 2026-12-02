@@ -100,6 +100,40 @@ object BillingManager {
         }
     }
 
+    enum class RestoreResult { RESTORED, NONE, FAILED }
+
+    /**
+     * "Restore purchase": asks the store what the player owns and always answers through
+     * [onResult] (on the main thread), so the screen can say what happened.
+     */
+    fun restore(onResult: (RestoreResult) -> Unit) {
+        val c = client ?: return onResult(RestoreResult.FAILED)
+        val query = {
+            c.queryPurchasesAsync(
+                QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+            ) { result, purchases ->
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    apply(purchases)
+                    onResult(if (_adFree.value) RestoreResult.RESTORED else RestoreResult.NONE)
+                } else onResult(RestoreResult.FAILED)
+            }
+        }
+        if (c.isReady) {
+            query()
+            return
+        }
+        c.startConnection(object : BillingClientStateListener {
+            override fun onBillingSetupFinished(result: BillingResult) {
+                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    loadProduct()
+                    query()
+                } else onResult(RestoreResult.FAILED)
+            }
+
+            override fun onBillingServiceDisconnected() {}
+        })
+    }
+
     /** Starts the store's purchase sheet; false when the product is not available right now. */
     fun buy(activity: Activity): Boolean {
         val c = ready() ?: return false

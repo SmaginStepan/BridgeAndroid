@@ -12,14 +12,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -92,8 +95,20 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
     val price by BillingManager.price.collectAsState()
     val activity = LocalContext.current.findActivity()
     var unavailable by remember { mutableStateOf(false) }
+    // Restore purchase: a spinner while the store is asked, then what it said (PrimeTestLab M-03)
+    var restoring by remember { mutableStateOf(false) }
+    var restoreResult by remember { mutableStateOf<BillingManager.RestoreResult?>(null) }
 
     LaunchedEffect(Unit) { BillingManager.refresh() }
+    LaunchedEffect(restoring) {
+        if (restoring) {
+            delay(15_000) // the store never answered
+            if (restoring) {
+                restoring = false
+                restoreResult = BillingManager.RestoreResult.FAILED
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -106,6 +121,26 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
                         text = stringResource(R.string.ads_unavailable),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+                if (restoring) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        Text(stringResource(R.string.ads_restore_checking), fontSize = 13.sp, modifier = Modifier.padding(start = 8.dp))
+                    }
+                } else restoreResult?.let { r ->
+                    Text(
+                        text = stringResource(
+                            when (r) {
+                                BillingManager.RestoreResult.RESTORED -> R.string.ads_restore_done
+                                BillingManager.RestoreResult.NONE -> R.string.ads_restore_none
+                                BillingManager.RestoreResult.FAILED -> R.string.ads_restore_failed
+                            }
+                        ),
+                        fontSize = 13.sp,
+                        color = if (r == BillingManager.RestoreResult.FAILED) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.padding(top = 10.dp)
                     )
                 }
@@ -128,7 +163,14 @@ fun RemoveAdsDialog(onDismiss: () -> Unit) {
         dismissButton = {
             Row {
                 if (!adFree) {
-                    TextButton(onClick = { BillingManager.refresh() }) {
+                    TextButton(enabled = !restoring, onClick = {
+                        restoring = true
+                        restoreResult = null
+                        BillingManager.restore { result ->
+                            restoring = false
+                            restoreResult = result
+                        }
+                    }) {
                         Text(stringResource(R.string.ads_restore))
                     }
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }

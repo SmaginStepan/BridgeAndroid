@@ -728,4 +728,17 @@
     <string name="mp_password_if_any">Пароль (если есть)</string>
     <string name="mp_password_show">Показать</string>
     <string name="mp_password_hide">Скрыть</string>
+    <!-- tester report fixes (0.4.2) -->
+    <string name="mp_err_no_code">Игра с таким кодом не найдена. Проверьте код и попробуйте ещё раз.</string>
+    <string name="mp_code_count">Символов: %1$d из 6</string>
+    <string name="ads_restore_checking">Проверяем ваши покупки…</string>
+    <string name="ads_restore_done">Покупка восстановлена. Реклама отключена.</string>
+    <string name="ads_restore_none">Для этого аккаунта Google покупка не найдена.</string>
+    <string name="ads_restore_failed">Не удалось связаться с Google Play. Попробуйте позже.</string>
+    <plurals name="solo_declarer_tricks">
+        <item quantity="one">Разыгрывающий взял %1$d взятку</item>
+        <item quantity="few">Разыгрывающий взял %1$d взятки</item>
+        <item quantity="many">Разыгрывающий взял %1$d взяток</item>
+        <item quantity="other">Разыгрывающий взял %1$d взятки</item>
+    </plurals>
 </resources>

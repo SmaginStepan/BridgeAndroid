@@ -305,3 +305,10 @@ Tested: 64 unit tests (field is repeatable and varied, claims are really sure wh
 - **Password Show/Hide (S-03)** on every password box.
 - **S-01** (name before the first season result) already worked: joining the season board asks for a name.
 - Tested: 4 new unit tests (save round trip, finished and broken saves, move replay); on the emulator Back and a force-stop both continued the same trick, and joining a password room by code on the live relay.
+
+## 21. Tester report fixes (built 2026-12-02, PrimeTestLab report 11594 on 0.4.1)
+- **Crash on any screen rebuild (C-01)**: changing the language (also font size, and any other configuration change) crashed with "Window couldn't find content container view" / a null `android.R.id.content`. Cause: `AdsManager.init` (the UMP consent check) ran before `setContent`, and on a relaunch with the preserved window it broke the window. It now runs after `setContent`. Reproduced on the emulator (`cmd locale set-app-locales`, `font_scale`) and verified with 14 rebuilds in a row.
+- **"were sure" (M-01)**: English claim message grammar.
+- **Unknown room code (M-02)**: a join by a typed code that the server answers with `no_room` says "No game was found with this code…" instead of "That game no longer exists".
+- **Restore purchase (M-03)**: `BillingManager.restore` always answers; the dialog shows a spinner, then restored / no purchase found / could not reach Google Play (also after 15 s without an answer).
+- **S-01** "Declarer took n tricks" under the result (plurals in en/es/ru); **S-02** a dash for a suit a face-up side hand no longer holds; **S-03** "n of 6 characters" under the code box.

@@ -66,9 +66,8 @@ class MainActivity : AppCompatActivity() {
         if (resources.configuration.smallestScreenWidthDp < 600) {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         }
-        // purchases first (they decide whether any ad is ever requested), then ads
+        // purchases first: they decide whether any ad is ever requested
         BillingManager.start(this)
-        AdsManager.init(this)
         setContent {
             BridgeTheme {
                 Surface(
@@ -80,6 +79,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        // Ads (and the consent check) only once the window has its content: run before
+        // setContent, the consent library broke the window whenever Android rebuilt the
+        // screen (language or font size change), and the app crashed (PrimeTestLab C-01).
+        AdsManager.init(this)
     }
 
     override fun onResume() {

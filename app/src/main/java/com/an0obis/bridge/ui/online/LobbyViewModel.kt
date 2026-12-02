@@ -142,7 +142,7 @@ class LobbyViewModel : ViewModel() {
             is ServerMsg.Error -> {
                 // throttling must not interrupt play with a dialog
                 if (msg.code == "rate_limited") Log.w("BridgeNet", "rate limited: ${msg.message}")
-                else notice = msg.code
+                else notice = if (msg.code == "no_room" && joinedByCode) "no_code" else msg.code
             }
             is ServerMsg.HostMsg -> hostStates.tryEmit(msg.data)
             is ServerMsg.PlayerMsg -> playerActs.tryEmit(msg.fromSeat to msg.data)
@@ -175,8 +175,12 @@ class LobbyViewModel : ViewModel() {
         )
     }
 
-    fun join(roomId: String, password: String?, playerName: String) {
+    /** The last join was by a typed code: "no room" then means a wrong code, not a game that ended. */
+    private var joinedByCode = false
+
+    fun join(roomId: String, password: String?, playerName: String, byCode: Boolean = false) {
         ensureName(playerName)
+        joinedByCode = byCode
         client.send(ClientMsg.Join(roomId, password?.takeIf { it.isNotBlank() }))
     }
 

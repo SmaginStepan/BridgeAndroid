@@ -342,7 +342,7 @@
     <string name="solo_no">No</string>
     <string name="solo_percent">Matchpoints: %1$s</string>
     <string name="solo_percent_wait">Matchpoints: calculating…</string>
-    <string name="solo_claimed">The rest of the tricks was sure, so the board was ended.</string>
+    <string name="solo_claimed">The rest of the tricks were sure, so the board was ended.</string>
     <string name="solo_conceded">You conceded the remaining tricks.</string>
     <string name="solo_session_result">Session result</string>
     <string name="solo_session_new">New session</string>
@@ -728,4 +728,15 @@
     <string name="mp_password_if_any">Password (if any)</string>
     <string name="mp_password_show">Show</string>
     <string name="mp_password_hide">Hide</string>
+    <!-- tester report fixes (0.4.2) -->
+    <string name="mp_err_no_code">No game was found with this code. Please check the code and try again.</string>
+    <string name="mp_code_count">%1$d of 6 characters</string>
+    <string name="ads_restore_checking">Checking your purchases…</string>
+    <string name="ads_restore_done">Your purchase has been restored. Ads are off.</string>
+    <string name="ads_restore_none">No purchase was found for this Google account.</string>
+    <string name="ads_restore_failed">Could not reach Google Play. Please try again later.</string>
+    <plurals name="solo_declarer_tricks">
+        <item quantity="one">Declarer took %1$d trick</item>
+        <item quantity="other">Declarer took %1$d tricks</item>
+    </plurals>
 </resources>

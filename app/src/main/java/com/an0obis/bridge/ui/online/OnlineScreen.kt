@@ -74,6 +74,7 @@ private fun noticeText(code: String): String = when (code) {
     "room_full" -> stringResource(R.string.mp_err_room_full)
     "playing" -> stringResource(R.string.mp_err_playing)
     "no_room" -> stringResource(R.string.mp_err_no_room)
+    "no_code" -> stringResource(R.string.mp_err_no_code)
     else -> stringResource(R.string.mp_err_generic, code)
 }
 
@@ -325,6 +326,8 @@ private fun LobbyView(vm: LobbyViewModel) {
                         onValueChange = { v -> code = v.filter { it.isLetterOrDigit() && it.code < 128 }.take(6) },
                         singleLine = true,
                         label = { Text(stringResource(R.string.mp_room_code_label)) },
+                        // says why Join stays grey until the code is complete
+                        supportingText = { Text(stringResource(R.string.mp_code_count, code.length)) },
                         modifier = Modifier.fillMaxWidth(),
                         visualTransformation = { text -> TransformedText(AnnotatedString(text.text.uppercase()), OffsetMapping.Identity) },
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false)
@@ -342,7 +345,7 @@ private fun LobbyView(vm: LobbyViewModel) {
             confirmButton = {
                 Button(
                     enabled = code.length == 6 && playerName.isNotBlank(),
-                    onClick = { vm.join(code.uppercase(), pwd, playerName); joinByCode = false }
+                    onClick = { vm.join(code.uppercase(), pwd, playerName, byCode = true); joinByCode = false }
                 ) { Text(stringResource(R.string.mp_join)) }
             },
             dismissButton = { TextButton(onClick = { joinByCode = false }) { Text(stringResource(R.string.close)) } }

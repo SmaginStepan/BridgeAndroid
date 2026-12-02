@@ -176,6 +176,7 @@ fun SuitLines(cards: List<Card>, modifier: Modifier = Modifier) {
         for (suit in Suit.SPADES downTo Suit.CLUBS) {
             val ranks = cards.filter { it.suit == suit }.sortedByDescending { it.rank }
                 .joinToString(" ") { rankText(it.rank) }
+                .ifEmpty { "—" } // a suit the hand no longer holds (PrimeTestLab S-02)
             Text(
                 text = buildAnnotatedString {
                     withStyle(SpanStyle(color = suitColorOnTable(suit))) { append(suitSymbol(suit)) }

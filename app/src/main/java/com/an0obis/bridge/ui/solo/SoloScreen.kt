@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -366,6 +367,8 @@ fun SoloScreen(onBack: () -> Unit, adviceAllowed: Boolean = true, vm: TableContr
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
+                        // the tricks taken, so the score can be matched to the play
+                        Text(pluralStringResource(R.plurals.solo_declarer_tricks, result.declarerTricks, result.declarerTricks))
                     }
                     val signed = if (result.northSouthScore > 0) "+${result.northSouthScore}" else "${result.northSouthScore}"
                     Text(
